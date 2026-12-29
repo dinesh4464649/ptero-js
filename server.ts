@@ -7,6 +7,7 @@ import applicationRouter from './backend/src/api/applicationRouter';
 import authRouter from './backend/src/api/authRouter';
 import clientRouter from './backend/src/api/clientRouter';
 import daemonRouter from './backend/src/api/daemonRouter';
+import aiHelperRouter from './backend/src/api/aiHelperRouter';
 import freeServerRouter from './backend/src/api/freeServerRouter';
 import spaRouter from './backend/src/api/spaRouter';
 import { config } from './backend/src/config/index';
@@ -120,6 +121,7 @@ async function bootstrap() {
     app.use(daemonRouter);
     app.use('/admin', adminRouter);
     app.use(freeServerRouter);
+    app.use(aiHelperRouter);
     app.use(spaRouter);
 
     const httpServer = http.createServer(app);

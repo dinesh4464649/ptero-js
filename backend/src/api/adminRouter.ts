@@ -103,8 +103,15 @@ router.post('/settings', async (req: Request, res: Response) => {
         'settings:java:default_path': String(req.body?.['java:default_path'] || '').trim(),
         'settings:playit:enabled': playitEnabledVal,
         'settings:app:registration': String(req.body?.['app:registration'] || '0').trim() === '1' ? '1' : '0',
+        'settings:ai:enabled': String(req.body?.['ai:enabled'] || '0').trim() === '1' ? '1' : '0',
+        'settings:ai:provider': String(req.body?.['ai:provider'] || 'anthropic').trim() === 'openai' ? 'openai' : 'anthropic',
+        'settings:ai:model': String(req.body?.['ai:model'] || '').trim().slice(0, 80),
+        'settings:ai:base_url': String(req.body?.['ai:base_url'] || '').trim().slice(0, 200),
         'settings:freeserver:enabled': String(req.body?.['freeserver:enabled'] || '0').trim() === '1' ? '1' : '0',
     };
+    const newAiKey = String(req.body?.['ai:key'] || '').trim();
+    if (newAiKey) updates['settings:ai:key'] = newAiKey.slice(0, 300);
+    if (String(req.body?.['ai:key_clear'] || '') === '1') updates['settings:ai:key'] = '';
     for (const [k, v] of Object.entries(updates)) {
         const exists = await db.queryOne('SELECT id FROM settings WHERE `key` = ?', [k]);
         if (exists) {

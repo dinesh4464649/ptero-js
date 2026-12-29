@@ -54,6 +54,21 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="form-group col-md-12">
+                            <label class="control-label">AI Helper (floating orb chatbot)</label>
+                            <% const aiOn = String(settings['settings:ai:enabled'] ?? '1') !== '0'; const aiProv = String(settings['settings:ai:provider'] || 'anthropic'); const aiHasKey = Boolean(settings['settings:ai:key']); %>
+                            <div class="row">
+                                <div class="col-md-3"><select name="ai:enabled" class="form-control"><option value="1" <%= aiOn ? 'selected' : '' %>>Enabled</option><option value="0" <%= !aiOn ? 'selected' : '' %>>Disabled</option></select></div>
+                                <div class="col-md-3"><select name="ai:provider" class="form-control"><option value="anthropic" <%= aiProv === 'anthropic' ? 'selected' : '' %>>Anthropic (Claude)</option><option value="openai" <%= aiProv === 'openai' ? 'selected' : '' %>>OpenAI-compatible</option></select></div>
+                                <div class="col-md-3"><input class="form-control" name="ai:model" value="<%= settings['settings:ai:model'] || '' %>" placeholder="Model (khali = default)"></div>
+                                <div class="col-md-3"><input class="form-control" name="ai:base_url" value="<%= settings['settings:ai:base_url'] || '' %>" placeholder="Base URL (sirf OpenAI-compatible)"></div>
+                            </div>
+                            <div class="row" style="margin-top:8px;">
+                                <div class="col-md-6"><input class="form-control" type="password" name="ai:key" autocomplete="off" placeholder="<%= aiHasKey ? 'API key saved (badalni ho tabhi likho)' : 'API key (khali = built-in help mode)' %>"></div>
+                                <% if (aiHasKey) { %><div class="col-md-6"><label><input type="checkbox" name="ai:key_clear" value="1"> API key hata do</label></div><% } %>
+                            </div>
+                            <p class="text-muted small">Key ke bina helper built-in FAQ se jawab deta hai (free). Key daalne par asli AI jawab deta hai, aur use ka kharcha aapke key-account se hota hai.</p>
+                        </div>
                         <div class="form-group col-md-4">
                             <label class="control-label">Default Java Runtime</label>
                             <div>

@@ -286,3 +286,83 @@
     setTimeout(function(){sc.remove()},1400);
   }catch(e){}
 })();
+
+/* ---------- Helper orb: roaming AI chatbot (needs /api/ai-helper) ---------- */
+(function(){
+  try{
+    if(/\/auth\//.test(location.pathname))return;
+    var base=(document.currentScript&&document.currentScript.src||'').replace(/client\.js.*$/,'');
+    function cookie(n){var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
+    function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+    var orb,chat,msgsEl,inEl,history=[],busy=false,timer=null,reduce=false;
+    try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+    try{history=JSON.parse(sessionStorage.getItem('nbbHist')||'[]')||[]}catch(e){history=[]}
+
+    function save(){try{sessionStorage.setItem('nbbHist',JSON.stringify(history.slice(-20)))}catch(e){}}
+    function add(role,text){
+      var d=document.createElement('div');d.className='nbb-m '+(role==='user'?'me':'bot');d.innerHTML=esc(text);
+      msgsEl.appendChild(d);msgsEl.scrollTop=msgsEl.scrollHeight;return d;
+    }
+    function send(text){
+      text=String(text||'').trim();if(!text||busy)return;
+      busy=true;add('user',text);history.push({role:'user',content:text});save();
+      var wait=add('assistant','...');
+      fetch('/api/ai-helper/chat',{method:'POST',credentials:'same-origin',
+        headers:{'Accept':'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':cookie('XSRF-TOKEN')},
+        body:JSON.stringify({messages:history.slice(-10),page:location.pathname})})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        var t=x.ok&&x.j.reply?x.j.reply:((x.j.errors&&x.j.errors[0]&&x.j.errors[0].detail)||'Abhi jawab nahi de pa raha, thodi der baad try karo.');
+        wait.innerHTML=esc(t);
+        if(x.ok&&x.j.reply){history.push({role:'assistant',content:x.j.reply});save()}
+      })
+      .catch(function(){wait.innerHTML='Network error, dobara try karo.'})
+      .then(function(){busy=false;msgsEl.scrollTop=msgsEl.scrollHeight});
+    }
+    function build(){
+      orb=document.createElement('div');orb.className='nbb-orb';orb.title='Helper';
+      orb.innerHTML='<i class="nbb-fin l"></i><i class="nbb-fin r"></i><i class="nbb-ring r2"></i><i class="nbb-ring"></i><i class="nbb-body"></i>';
+      /* optional own image: put assets/bot.png in the theme folder and it replaces the drawn orb */
+      var im=new Image();im.onload=function(){orb.innerHTML='<img src="'+im.src+'" alt="" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #4aa3ff)">'};im.src=base+'assets/bot.png';
+      chat=document.createElement('div');chat.className='nbb-chat';
+      chat.innerHTML='<div class="nbb-head"><span>Panel Helper</span><button class="nbb-x" type="button" aria-label="Close">&times;</button></div>'
+        +'<div class="nbb-msgs"></div><div class="nbb-chips"></div>'
+        +'<form class="nbb-form"><input class="nbb-in" maxlength="500" placeholder="Apna sawal likho..." autocomplete="off"><button class="nbb-send" type="submit">Send</button></form>';
+      document.body.appendChild(orb);document.body.appendChild(chat);
+      msgsEl=chat.querySelector('.nbb-msgs');inEl=chat.querySelector('.nbb-in');
+      var chips=chat.querySelector('.nbb-chips');
+      ['Free server kaise banau?','Plugin kaise install karu?','Server se connect nahi ho raha','Version kaise badlu?'].forEach(function(q){
+        var c=document.createElement('button');c.type='button';c.className='nbb-chip';c.textContent=q;c.addEventListener('click',function(){send(q)});chips.appendChild(c);
+      });
+      if(history.length){history.forEach(function(m){add(m.role,m.content)})}
+      else add('assistant','Namaste! Main Panel Helper hoon. Server, plugin, IP/connect, backup, kuch bhi poocho.');
+      chat.querySelector('.nbb-x').addEventListener('click',toggle);
+      chat.querySelector('.nbb-form').addEventListener('submit',function(e){e.preventDefault();var v=inEl.value;inEl.value='';send(v)});
+      orb.addEventListener('click',toggle);
+      place(true);schedule();
+      window.addEventListener('resize',function(){place(true)});
+    }
+    function toggle(){
+      var open=!chat.classList.contains('open');
+      chat.classList.toggle('open',open);orb.classList.toggle('nbb-chatopen',open);orb.classList.toggle('nbb-still',open);
+      if(open){corner();setTimeout(function(){try{inEl.focus()}catch(e){}},50)}else schedule();
+    }
+    function corner(){clearTimeout(timer);var w=innerWidth,h=innerHeight;orb.style.transform='translate('+Math.max(8,w-82)+'px,'+Math.max(8,h-82)+'px)'}
+    function place(first){
+      var w=innerWidth,h=innerHeight;
+      if(first||reduce){orb.classList.add('nbb-still');orb.style.transform='translate(14px,'+Math.max(8,h-90)+'px)';
+        setTimeout(function(){if(!chat.classList.contains('open'))orb.classList.remove('nbb-still')},700)}
+    }
+    function roam(){
+      if(chat.classList.contains('open')||document.hidden||reduce)return schedule();
+      var w=innerWidth,h=innerHeight,x=8+Math.random()*(w-80),y=70+Math.random()*(h-150);
+      orb.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';schedule();
+    }
+    function schedule(){clearTimeout(timer);if(reduce)return;timer=setTimeout(roam,6500+Math.random()*3500)}
+
+    fetch('/api/ai-helper/status',{credentials:'same-origin',headers:{'Accept':'application/json'}})
+      .then(function(r){return r.ok?r.json():{enabled:false}})
+      .then(function(d){if(d&&d.enabled&&!document.querySelector('.nbb-orb')){if(document.body)build();else document.addEventListener('DOMContentLoaded',build)}})
+      .catch(function(){});
+  }catch(e){}
+})();
